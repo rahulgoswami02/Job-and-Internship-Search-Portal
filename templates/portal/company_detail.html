@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}{{ company.profile.company_name|default:company.username }} | Company{% endblock %}
+{% block content %}
+<article class="company-detail-page">
+  <header class="company-profile-head company-detail-head">
+    <span class="company-profile-logo">{{ company.profile.company_name|default:company.username|slice:':1'|upper }}</span>
+    <div><h1>{{ company.profile.company_name|default:company.username }}</h1><p>{% if company.average_rating %}<strong>{{ company.average_rating|floatformat:1 }}</strong> ★ · {{ company.review_count }} reviews{% else %}No reviews yet{% endif %}</p></div>
+  </header>
+  <nav class="company-tabs"><a class="active" href="#about">About</a><a href="#jobs">Jobs</a><a href="#salaries">Salaries</a><a href="#reviews">Reviews</a></nav>
+  <section class="company-about" id="about"><h3>About the company</h3><div class="company-facts">
+    <div><span>Headquarters</span><strong>{{ company.profile.location|default:"India" }}</strong></div>
+    <div><span>Open jobs</span><strong>{{ company.open_job_count }}</strong></div>
+    <div><span>Industry</span><strong>Technology &amp; Services</strong></div>
+    <div><span>Website</span>{% if company.profile.website %}<strong><a href="{{ company.profile.website }}" target="_blank" rel="noopener">Visit website</a></strong>{% else %}<strong>Not provided</strong>{% endif %}</div>
+  </div><p class="company-summary">{{ company.profile.summary|default:"Explore current roles, salary ranges and community reviews for this company." }}</p></section>
+  <section class="company-section" id="jobs"><h3>Jobs</h3><div class="company-job-grid">{% for job in company_jobs %}<a class="company-job-card" href="{% url 'job_detail' job.pk %}"><span class="company-job-type">{{ job.job_type }}</span><h4>{{ job.title }}</h4><p>{{ job.location }}</p>{% if job.salary %}<strong>{{ job.salary }}</strong>{% endif %}</a>{% empty %}<p class="company-muted">No active jobs.</p>{% endfor %}</div></section>
+  <section class="company-section" id="salaries"><h3>Salaries</h3><div class="company-salary-grid">{% for salary in company_salaries %}<div><span>Average package</span><strong>{{ salary }}</strong></div>{% empty %}<p class="company-muted">Salary information is not available yet.</p>{% endfor %}</div></section>
+  <section class="company-section" id="reviews"><h3>Reviews</h3>{% for review in company_reviews %}<article class="company-review"><strong>{{ review.title }}</strong><span>{% for star in "12345" %}{% if forloop.counter <= review.rating %}★{% else %}☆{% endif %}{% endfor %}</span><p>{{ review.body }}</p><small>{{ review.reviewer.profile.full_name|default:review.reviewer.username }} · {{ review.created_at|date:'M j, Y' }}</small></article>{% empty %}<p class="company-muted">No reviews yet.</p>{% endfor %}</section>
+</article>
+{% endblock %}

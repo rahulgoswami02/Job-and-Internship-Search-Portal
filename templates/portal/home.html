@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}Job and Internship | Find your next job{% endblock %}
+{% block content %}
+<section class="search-shell">
+  <form class="search-bar" method="get" action="{% url 'job_list' %}">
+    <div class="search-field"><span class="search-icon">⌕</span><input name="q" type="search" list="job-suggestions" placeholder="Job title, keywords, or company" aria-label="Job title, keywords, or company"><datalist id="job-suggestions"><option value="work from home"><option value="fresher"><option value="part time"><option value="data analyst"><option value="graphic designer">{% for suggestion in suggestions %}<option value="{{ suggestion }}">{% endfor %}</datalist></div>
+    <div class="search-divider"></div>
+    <div class="search-field"><span class="search-icon">⌖</span><input name="location" type="text" placeholder='City, state, zip code, or "remote"' aria-label="Location"></div>
+    <button class="btn-find" type="submit">Find jobs</button>
+  </form>
+</section>
+
+<section class="welcome-row">
+  <div class="welcome-copy">
+    <h1>Welcome{% if user.is_authenticated %}, {{ user.profile.full_name|default:user.username }}{% endif %}</h1>
+    {% if user.is_authenticated %}<a class="quick-link" href="{% url 'dashboard' %}">▣ &nbsp;My dashboard</a>
+    {% else %}<a class="quick-link" href="{% url 'register' %}">＋ &nbsp;Create your profile</a>{% endif %}
+    <h2 class="section-heading">Jobs for you</h2>
+    <div class="job-list">
+      {% for job in jobs %}
+      <article class="job-card {% if forloop.first %}selected{% endif %}">
+        <a class="job-card-link" href="{% url 'job_detail' job.pk %}">
+          <div class="job-card-main">
+            {% if forloop.first %}<span class="easy-label">A fresh opportunity</span>{% endif %}
+            {% if job.is_demo %}<span class="demo-label">Live Now</span>{% endif %}
+            <h3>{{ job.title }}</h3>
+            <p class="company-name">{{ job.company.profile.company_name|default:job.company.username }}</p>
+            <p class="job-location">{{ job.location }}</p>
+            <p class="job-posted">Posted {{ job.created_at|date:'M j, Y' }}</p>
+            {% if job.last_date %}<p class="job-deadline">{% if job.days_until_close == 0 %}Registration closes today{% elif job.days_until_close == 1 %}Registration closes tomorrow{% else %}Registration closes in {{ job.days_until_close }} days{% endif %}</p>{% endif %}
+            {% if job.salary %}<span class="salary-chip">{{ job.salary }}</span>{% endif %}
+            <span class="type-chip">{{ job.job_type }}</span>
+          </div>
+        </a>
+        <div class="job-card-actions">
+          <a class="apply-button" href="{% url 'apply_job' job.pk %}">Apply now</a>
+          <form method="post" action="{% url 'toggle_saved_job' job.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button type="submit" title="{% if job.pk in saved_ids %}Remove saved job{% else %}Save job{% endif %}" aria-label="{% if job.pk in saved_ids %}Remove saved job{% else %}Save job{% endif %}" class="{% if job.pk in saved_ids %}is-saved{% endif %}">{% if job.pk in saved_ids %}★{% else %}☆{% endif %}</button></form>
+          <form method="post" action="{% url 'toggle_hidden_job' job.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button type="submit" title="Not interested" aria-label="Not interested">⊖</button></form>
+        </div>
+      </article>
+      {% empty %}<div class="empty-jobs"><h3>No jobs posted yet</h3><p>New jobs and internships will appear here when companies post them.</p><a href="{% url 'job_list' %}">Browse opportunities</a></div>{% endfor %}
+    </div>
+  </div>
+
+  <aside class="job-preview">
+    {% if jobs %}
+      <div class="preview-top">
+        <h2>{{ jobs.0.title }}</h2>
+        <a class="company-link" href="{% url 'company_reviews' %}">{{ jobs.0.company.profile.company_name|default:jobs.0.company.username }} ↗</a>
+        <p>{{ jobs.0.location }}</p>
+        <p>{% if jobs.0.salary %}{{ jobs.0.salary }} · {% endif %}{{ jobs.0.job_type }}</p>
+        <div class="preview-actions">
+          <a class="apply-button" href="{% url 'apply_job' jobs.0.pk %}">Apply now</a>
+          <form method="post" action="{% url 'toggle_saved_job' jobs.0.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="icon-button {% if jobs.0.pk in saved_ids %}is-saved{% endif %}" type="submit" aria-label="Save job">{% if jobs.0.pk in saved_ids %}★{% else %}☆{% endif %}</button></form>
+          <form method="post" action="{% url 'toggle_hidden_job' jobs.0.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="icon-button" type="submit" aria-label="Not interested">⊖</button></form>
+          <button class="icon-button" type="button" aria-label="Share job" data-share-url="{% url 'job_detail' jobs.0.pk %}" data-share-title="{{ jobs.0.title|escape }}">↗</button>
+        </div>
+      </div>
+      <div class="preview-section" id="job-details"><h3>Job details</h3>{% if jobs.0.salary %}<p><strong>₹ &nbsp;{{ jobs.0.salary }}</strong></p>{% endif %}<p><strong>◷ &nbsp;{{ jobs.0.job_type }}</strong></p><p><strong>⌖ &nbsp;{{ jobs.0.location }}</strong></p></div>
+      <div class="preview-section"><h3>Full job description</h3><p>{{ jobs.0.description|truncatewords:65 }}</p>{% if jobs.0.requirements %}<p>{{ jobs.0.requirements|truncatewords:45 }}</p>{% endif %}<a href="{% url 'job_detail' jobs.0.pk %}">View full job details</a></div>
+    {% else %}<div class="preview-empty"><h2>Find your next opportunity</h2><p>Search jobs and internships by title, skills, company or location.</p><a class="apply-button" href="{% url 'job_list' %}">Explore jobs</a></div>{% endif %}
+  </aside>
+</section>
+{% endblock %}

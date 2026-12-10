@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+{% block title %}Company reviews | Job and Internship{% endblock %}
+{% block content %}
+<section class="company-directory">
+  <header class="company-search-head">
+    <div>
+      <span class="auth-kicker">COMPANY REVIEWS</span>
+      <h1>Find a company you will love</h1>
+    </div>
+    <form class="company-search" method="get">
+      <input type="search" name="q" value="{{ company_query }}" placeholder="Company name or location" aria-label="Company name or location">
+      <button type="submit">Search</button>
+    </form>
+  </header>
+
+  <div class="company-directory-layout">
+    <aside class="company-list">
+      <div class="company-list-head"><strong>Companies</strong><span>{{ companies.paginator.count }} results</span></div>
+      {% for company in companies %}
+      <a class="company-list-item {% if selected_company and selected_company.pk == company.pk %}active{% endif %}" href="?q={{ company_query|urlencode }}&company={{ company.pk }}">
+        <span class="company-avatar">{{ company.profile.company_name|default:company.username|slice:':1'|upper }}</span>
+        <span class="company-list-copy">
+          <strong>{{ company.profile.company_name|default:company.username }}</strong>
+          <span>{% if company.average_rating %}★ {{ company.average_rating|floatformat:1 }}{% else %}No ratings yet{% endif %} · {{ company.review_count }} review{{ company.review_count|pluralize }}</span>
+        </span>
+        <span class="company-arrow">›</span>
+      </a>
+      {% empty %}
+      <div class="company-empty">No companies match your search.</div>
+      {% endfor %}
+      {% if companies.paginator.num_pages > 1 %}
+      <nav class="company-pagination" aria-label="Company pages">
+        {% if companies.has_previous %}<a href="?q={{ company_query|urlencode }}&page={{ companies.previous_page_number }}">Previous</a>{% endif %}
+        <span>Page {{ companies.number }} of {{ companies.paginator.num_pages }}</span>
+        {% if companies.has_next %}<a href="?q={{ company_query|urlencode }}&page={{ companies.next_page_number }}">Next</a>{% endif %}
+      </nav>
+      {% endif %}
+    </aside>
+
+    {% if selected_company %}
+    <article class="company-profile">
+      <div class="company-profile-head">
+        <span class="company-profile-logo">{{ selected_company.profile.company_name|default:selected_company.username|slice:':1'|upper }}</span>
+        <div>
+          <h2>{{ selected_company.profile.company_name|default:selected_company.username }}</h2>
+          <p>
+            {% if selected_company.average_rating %}<strong>{{ selected_company.average_rating|floatformat:1 }}</strong> ★ <span>{{ selected_company.review_count }} review{{ selected_company.review_count|pluralize }}</span>{% else %}<strong>New</strong>{% endif %}
+          </p>
+        </div>
+        <a class="company-follow" href="{% url 'company_detail' selected_company.pk %}">View company</a>
+      </div>
+      <nav class="company-tabs" aria-label="Company sections">
+        <a class="active" href="#about">Snapshot</a><a href="#jobs">Jobs</a><a href="#salaries">Salaries</a><a href="#reviews">Reviews</a>
+      </nav>
+
+      <section class="company-about" id="about">
+        <h3>About the company</h3>
+        <div class="company-facts">
+          <div><span>Headquarters</span><strong>{{ selected_company.profile.location|default:"India" }}</strong></div>
+          <div><span>Open jobs</span><strong>{{ selected_company.open_job_count }}</strong></div>
+          <div><span>Company size</span><strong>{{ selected_company.open_job_count|add:"1" }}00+ employees</strong></div>
+          <div><span>Reviews</span><strong>{{ selected_company.review_count }}</strong></div>
+          <div><span>Industry</span><strong>Technology &amp; Services</strong></div>
+          <div><span>Website</span>{% if selected_company.profile.website %}<strong><a href="{{ selected_company.profile.website }}" target="_blank" rel="noopener">Visit website</a></strong>{% else %}<strong>Not provided</strong>{% endif %}</div>
+        </div>
+        <p class="company-summary">{{ selected_company.profile.summary|default:"This company posts jobs and internships for candidates across India. Visit open roles to explore current opportunities and learn more from the employer." }}</p>
+      </section>
+
+      <section class="company-section" id="jobs">
+        <div class="company-section-head"><h3>Jobs</h3><a href="{% url 'job_list' %}?q={{ selected_company.profile.company_name|default:selected_company.username|urlencode }}">View all jobs</a></div>
+        <div class="company-job-grid">
+          {% for job in selected_jobs %}
+          <a class="company-job-card" href="{% url 'job_detail' job.pk %}">
+            <span class="company-job-type">{{ job.job_type }}</span>
+            <h4>{{ job.title }}</h4>
+            <p>{{ job.location }}</p>
+            {% if job.salary %}<strong>{{ job.salary }}</strong>{% endif %}
+          </a>
+          {% empty %}<p class="company-muted">There are no active roles from this company right now.</p>{% endfor %}
+        </div>
+      </section>
+
+      <section class="company-section" id="salaries">
+        <h3>Salaries</h3>
+        <div class="company-salary-grid">
+          {% for salary in selected_salaries %}<div><span>Average package</span><strong>{{ salary }}</strong></div>{% empty %}<p class="company-muted">Salary information will appear as roles are added.</p>{% endfor %}
+        </div>
+      </section>
+
+      <section class="company-section" id="reviews">
+        <div class="company-section-head"><h3>Reviews</h3>{% if user.is_authenticated %}<button type="button" class="company-review-button" onclick="document.querySelector('.review-compose')?.scrollIntoView({behavior:'smooth'})">Write a review</button>{% endif %}</div>
+        {% for review in selected_reviews %}
+        <article class="company-review">
+          <strong>{{ review.title }}</strong><span>{% for star in "12345" %}{% if forloop.counter <= review.rating %}★{% else %}☆{% endif %}{% endfor %}</span>
+          <p>{{ review.body }}</p><small>{{ review.reviewer.profile.full_name|default:review.reviewer.username }} · {{ review.created_at|date:'M j, Y' }}</small>
+        </article>
+        {% empty %}<p class="company-muted">No employee reviews yet.</p>{% endfor %}
+      </section>
+    </article>
+    {% endif %}
+  </div>
+</section>
+
+<section class="review-compose company-review-form">
+  <h2>Write a company review</h2>
+  {% if user.is_authenticated %}
+    {% if has_companies %}
+    <form method="post" class="auth-form">{% csrf_token %}{{ form.as_p }}<button class="auth-submit" type="submit">Post review</button></form>
+    {% else %}<p>No company profiles are available to review yet.</p>{% endif %}
+  {% else %}<p><a href="{% url 'login' %}">Log in</a> to share a company review.</p>{% endif %}
+</section>
+{% endblock %}

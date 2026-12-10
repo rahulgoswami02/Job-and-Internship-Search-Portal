@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block title %}Find jobs | Job and Internship{% endblock %}
+{% block content %}
+<header class="list-heading">
+  <span class="auth-kicker">YOUR NEXT OPPORTUNITY</span>
+  <h1>Find jobs and internships</h1>
+  <p>Search roles by job title, company, skills, keywords, and location.</p>
+</header>
+<form class="job-search-form" method="get" action="{% url 'job_list' %}">
+  <input name="q" value="{{ q }}" list="job-suggestions" placeholder="Title, skill, company or keyword" aria-label="Title, skill, company or keyword">
+  <datalist id="job-suggestions"><option value="work from home"><option value="fresher"><option value="part time"><option value="data analyst"><option value="graphic designer">{% for suggestion in suggestions %}<option value="{{ suggestion }}">{% endfor %}</datalist>
+  <input name="location" value="{{ location }}" placeholder="City or location" aria-label="Location">
+  <select name="type" aria-label="Opportunity type"><option value="">All types</option><option value="Job" {% if kind == 'Job' %}selected{% endif %}>Job</option><option value="Internship" {% if kind == 'Internship' %}selected{% endif %}>Internship</option></select>
+  <button class="btn-find" type="submit">Search jobs</button>
+</form>
+
+<div class="job-results-grid">
+  <section>
+    {% if match_count %}
+      <h2 class="section-heading">{{ match_count }} matching opportunities</h2>
+    {% elif recommended_jobs %}
+      <h2 class="section-heading">{{ recommended_jobs|length }} related opportunities</h2>
+      <p class="search-fallback-note">No exact matches found{% if q %} for “{{ q }}”{% endif %}. Here are nearby or similar listings instead.</p>
+    {% else %}
+      <h2 class="section-heading">0 opportunities</h2>
+    {% endif %}
+
+    <div class="job-list">
+      {% for job in jobs %}{% include 'portal/_job_card.html' with job=job %}{% endfor %}
+      {% if recommended_jobs %}
+        <h3 class="related-heading">{{ related_label }}</h3>
+        {% for job in recommended_jobs %}{% include 'portal/_job_card.html' with job=job %}{% endfor %}
+      {% endif %}
+      {% if not jobs and not recommended_jobs %}
+        <div class="empty-jobs">
+          {% if q or location or kind %}
+            <h3>No opportunities are available for these filters</h3>
+            <p>Try a shorter keyword or a nearby city.</p>
+            <a href="{% url 'job_list' %}">Clear search</a>
+          {% elif not has_active_jobs %}
+            <h3>No active jobs have been posted yet</h3>
+            <p>Employers can post opportunities from an employer account.</p>
+            {% if user.is_authenticated and user.profile.role == 'company' %}<a class="apply-button" href="{% url 'job_create' %}">Post your first opportunity</a>{% elif not user.is_authenticated %}<a class="apply-button" href="{% url 'register' %}?role=company">Create an employer account</a>{% endif %}
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+    {% if jobs.has_other_pages %}
+      <nav class="job-pagination" aria-label="Job result pages">
+        {% if jobs.has_previous %}<a href="?q={{ q|urlencode }}&amp;location={{ location|urlencode }}&amp;type={{ kind|urlencode }}&amp;page={{ jobs.previous_page_number }}">Previous</a>{% endif %}
+        <span>Page {{ jobs.number }} of {{ jobs.paginator.num_pages }}</span>
+        {% if jobs.has_next %}<a href="?q={{ q|urlencode }}&amp;location={{ location|urlencode }}&amp;type={{ kind|urlencode }}&amp;page={{ jobs.next_page_number }}">Next</a>{% endif %}
+      </nav>
+    {% endif %}
+  </section>
+  <aside class="results-aside">
+    <h2>Make your search count</h2>
+    <p>Save promising jobs to revisit them from your account menu.</p>
+    <a href="{% url 'saved_jobs' %}">View saved jobs →</a>
+  </aside>
+</div>
+{% endblock %}

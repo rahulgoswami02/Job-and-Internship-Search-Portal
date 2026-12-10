@@ -1,0 +1,34 @@
+<article class="job-card">
+  <a class="job-card-link" href="{% url 'job_detail' job.pk %}">
+    <div class="job-card-main">
+      <span class="easy-label">{{ job.job_type }}</span>
+      {% if job.is_demo %}<span class="demo-label">Live Now</span>{% endif %}
+      <h3>{{ job.title }}</h3>
+      <p class="company-name">{{ job.company.profile.company_name|default:job.company.username }}</p>
+      <p class="job-location">{{ job.location }}</p>
+      <p class="job-excerpt">{{ job.description|truncatewords:25 }}</p>
+      <p class="job-posted">Posted {{ job.created_at|date:'M j, Y' }}</p>
+      {% if job.last_date %}
+        <p class="job-deadline">
+          {% if job.days_until_close == 0 %}Registration closes today{% elif job.days_until_close == 1 %}Registration closes tomorrow{% else %}Registration closes in {{ job.days_until_close }} days{% endif %}
+        </p>
+      {% endif %}
+      {% if job.salary %}<span class="salary-chip">{{ job.salary }}</span>{% endif %}
+    </div>
+  </a>
+  <div class="job-card-actions">
+    <a class="apply-button" href="{% url 'apply_job' job.pk %}">Apply now</a>
+    <form method="post" action="{% url 'toggle_saved_job' job.pk %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button type="submit" class="{% if job.pk in saved_ids %}is-saved{% endif %}" aria-label="{% if job.pk in saved_ids %}Remove saved job{% else %}Save job{% endif %}">{% if job.pk in saved_ids %}★{% else %}☆{% endif %}</button>
+    </form>
+    <form method="post" action="{% url 'toggle_hidden_job' job.pk %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button type="submit" aria-label="Not interested">⊖</button>
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button type="submit" aria-label="Check Skills"></button>
+    </form>
+  </div>
+</article>
